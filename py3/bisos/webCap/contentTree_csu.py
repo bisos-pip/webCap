@@ -384,7 +384,9 @@ Returns "" on success, else the problem.
         run = subprocess.run(cmd, cwd=tmpDir, capture_output=True, text=True)
         if run.returncode != 0 or not (tmpDir / "page.html").is_file():
             return f"{nodeDir}: hevea failed: {run.stderr.strip()[-300:]}"
-        shutil.copy(tmpDir / "page.html", nodeDir / "contentBody.html")
+        # copyfile, not copy: the tree may be a clone owned by another account (bisos), and only the
+        # owner may chmod; writing the content needs only group write.
+        shutil.copyfile(tmpDir / "page.html", nodeDir / "contentBody.html")
     return ""
 
 
@@ -429,7 +431,7 @@ def filesPlace(
         dest = pathlib.Path(publicDir) / (param(nodeDir, "siteFolder") or "").strip("/")
         dest.mkdir(parents=True, exist_ok=True)
         for name in (param(nodeDir, "filesList") or "").split():
-            shutil.copy(nodeDir / name, dest / name)
+            shutil.copyfile(nodeDir / name, dest / name)    # no chmod, as in lcntBody
             placed.append(str(dest / name))
     return placed
 
